@@ -9,18 +9,23 @@ app.use(express.json());
 
 
 // =======================
-// MySQL
+// MySQL (Cloud Ready)
 // =======================
 const db = mysql.createConnection({
-  host: "localhost",
-  user: "root",
-  password: "",
-  database: "guess_game"
+  host: process.env.MYSQLHOST,
+  user: process.env.MYSQLUSER,
+  password: process.env.MYSQLPASSWORD,
+  database: process.env.MYSQLDATABASE,
+  port: process.env.MYSQLPORT
 });
 
 db.connect(err=>{
-  if(err) console.log("DB ERROR",err);
-  else console.log("✅ MySQL Connected");
+  if(err){
+    console.log("❌ DB ERROR:",err);
+  }
+  else{
+    console.log("✅ MySQL Connected");
+  }
 });
 
 
@@ -70,7 +75,7 @@ app.post("/guess",(req,res)=>{
     [username],
     (err,rows)=>{
 
-      if(rows.length===0)
+      if(err || rows.length===0)
         return res.json({error:"ไม่พบผู้เล่น"});
 
       const p = rows[0];
@@ -101,7 +106,6 @@ app.post("/guess",(req,res)=>{
           best = newAttempt;
         }
 
-        // reset
         db.query(`
           UPDATE players
           SET attempt=0,
@@ -110,13 +114,12 @@ app.post("/guess",(req,res)=>{
         `,
         [best,p.id]);
 
-        // เปลี่ยนเลขใหม่
+        // เลขใหม่
         secret = randomNumber();
 
       }
       else{
 
-        // ยังไม่ถูก
         db.query(`
           UPDATE players
           SET attempt=?
@@ -151,6 +154,7 @@ app.get("/leaderboard",(req,res)=>{
     LIMIT 50
   `,
   (err,rows)=>{
+    if(err) return res.json([]);
     res.json(rows);
   });
 
@@ -179,20 +183,17 @@ body{
   color:white;
 }
 
-/* Layout */
 #container{
   display:flex;
   height:100vh;
 }
 
-/* ฝั่งเกม */
 #game{
   flex:2;
   padding:30px;
   text-align:center;
 }
 
-/* ฝั่งลีด */
 #leader{
   flex:1;
   background:#020617;
@@ -230,7 +231,6 @@ button:hover{
   color:gold;
 }
 
-/* แถวอันดับ */
 .rank{
   padding:10px;
   border-bottom:1px solid #1e293b;
@@ -242,14 +242,6 @@ button:hover{
   font-weight:bold;
 }
 
-.rank:nth-child(odd){
-  background:#020617;
-}
-
-.rank:nth-child(even){
-  background:#020617;
-}
-
 </style>
 </head>
 
@@ -258,7 +250,6 @@ button:hover{
 
 <div id="container">
 
-  <!-- ซ้าย -->
   <div id="game">
 
     <h1>🎯 Guess The Number</h1>
@@ -280,7 +271,6 @@ button:hover{
   </div>
 
 
-  <!-- ขวา -->
   <div id="leader">
 
     <h2>🏆 Leaderboard</h2>
@@ -296,8 +286,6 @@ button:hover{
 
 let username = "";
 
-
-// สมัคร
 async function register(){
 
   username = user.value.trim();
@@ -319,7 +307,6 @@ async function register(){
 }
 
 
-// ทาย
 async function guess(){
 
   if(!username){
@@ -359,7 +346,6 @@ async function guess(){
 }
 
 
-// โหลดลีด
 async function loadBoard(){
 
   let r = await fetch("/leaderboard");
@@ -399,6 +385,10 @@ loadBoard();
 
 
 // =======================
-app.listen(3000,()=>{
-  console.log("🚀 Server : http://localhost:3000");
+// PORT สำหรับ Cloud
+// =======================
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT,()=>{
+  console.log("🚀 Server running on port",PORT);
 });

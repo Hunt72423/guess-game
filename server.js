@@ -49,14 +49,22 @@ app.post("/register",(req,res)=>{
   if(!username)
     return res.json({error:"กรอกชื่อก่อน"});
 
-  db.query(
-    "INSERT INTO players(username) VALUES(?)",
-    [username],
-    err=>{
-      if(err) return res.json({error:"ชื่อนี้มีแล้ว"});
-      res.json({success:true});
+ db.query(
+  "SELECT * FROM players WHERE username=?",
+  [username],
+  (err, rows) => {
+
+    if(err){
+      console.log("DB QUERY ERROR:", err);
+      return res.json({ error: "DB Error" });
     }
-  );
+
+    if(!rows || rows.length === 0){
+      return res.json({ error: "ไม่พบผู้เล่น" });
+    }
+
+    const p = rows[0];
+
 });
 
 
@@ -392,3 +400,4 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT,()=>{
   console.log("🚀 Server running on port",PORT);
 });
+
